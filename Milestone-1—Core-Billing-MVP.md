@@ -1,236 +1,160 @@
-# Milestone 1 — Core Billing MVP
+# Core Billing MVP
 
-## 1) **Issue Title:** [M1] DB: catalog & billing tables
+## 1) **Issue Title:** Billing foundation (catalog, billing models, data layer)
 **Body (paste below):**
 ### Summary
-Add minimal schema for catalog and billing.
+Introduce product/catalog and billing data layer to support checkout, invoices, and subscriptions.
 ### Tasks
-- Create tables: products, prices, customers, subscriptions, invoices, invoice_items, payments, refunds, webhook_events, idempotency_keys.
-- Add Flyway/Liquibase migration.
+- Add/adjust schema and migrations as needed for products, prices, customers, subscriptions, invoices, invoice_items, payments, refunds, webhook_events, idempotency_keys.
+- Create JPA entities and Spring Data repositories.
+- Smoke tests for basic CRUD.
 ### Acceptance Criteria
-- Migrations run locally and in CI without errors.
-- Tables match names above.
-### Dependencies
-None
-### Labels
-backend, db, m1
+- App boots and can persist/read the above entities.
 
-## 2) **Issue Title:** [M1] JPA entities & repositories
+## 2) **Issue Title:** PaymentGateway port
 **Body:**
 ### Summary
-Map schema from [M1] DB to JPA entities and Spring Data repos.
+Define provider-agnostic billing interface.
 ### Tasks
-- Create entities for all M1 tables.
-- Add basic CRUD repos.
+- Interface + DTOs for customers, payment methods, one-time payments, refunds, subscriptions.
+- In-memory fake implementation for unit tests.
 ### Acceptance Criteria
-- App compiles; simple save/find tests pass.
-### Dependencies
-[M1] DB: catalog & billing tables
-### Labels
-backend, m1
+- Compiles; tests pass without any provider SDK.
 
-## 3) **Issue Title:** [M1] Define PaymentGateway port
+## 3) **Issue Title:** Stripe adapter
 **Body:**
 ### Summary
-Interface + DTOs for charges, refunds, customers, payment methods, subscriptions.
+Implement PaymentGateway using Stripe Java SDK.
 ### Tasks
-- Define interface and request/response DTOs.
-- Add fake in-memory impl for unit tests.
+- Customer create/attach payment method; one-time payment; subscription create.
+- Error mapping to domain exceptions.
 ### Acceptance Criteria
-- Interface is independent of any provider SDK.
-### Dependencies
-[M1] JPA entities & repositories
-### Labels
-backend, architecture, m1
+- Happy-path flows succeed in Stripe test mode.
 
-## 4) **Issue Title:** [M1] Stripe adapter for PaymentGateway
+## 4) **Issue Title:** App config profiles & secrets
 **Body:**
 ### Summary
-Implement PaymentGateway using Stripe Java SDK (card + ACH).
+Separate dev/prod configs and secret wiring.
 ### Tasks
-- Customer create/attach PM, one-time payment, subscription create.
-- Map provider errors to domain exceptions.
+- `application-dev.yml`, `application-prod.yml`.
+- Read env vars for Stripe secret and webhook secret; fail fast if missing.
 ### Acceptance Criteria
-- Happy-path flows work in Stripe test mode.
-### Dependencies
-[M1] Define PaymentGateway port
-### Labels
-backend, integration, m1
+- Dev runs with sample `.env` values.
 
-## 5) **Issue Title:** [M1] App config: dev/prod profiles & secrets
+## 5) **Issue Title:** Checkout API
 **Body:**
 ### Summary
-Add profiles and env var wiring.
+Create hosted checkout sessions with idempotency.
 ### Tasks
-- application-dev.yml / application-prod.yml.
-- Read STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET from env; fail fast if missing.
+- `POST /api/checkout/session` accepts product/price and customerId.
+- Returns redirect URL.
+- Respect `Idempotency-Key` header.
 ### Acceptance Criteria
-- App boots in dev with sample `.env`.
-### Dependencies
-None
-### Labels
-infra, security, m1
+- Returns 200 with URL; repeated POST returns same result.
 
-## 6) **Issue Title:** [M1] Checkout API: POST /api/checkout/session
+## 6) **Issue Title:** Customer portal endpoint
 **Body:**
 ### Summary
-Create hosted checkout session; support idempotency.
+Expose Stripe Customer Portal URL for current customer.
 ### Tasks
-- Endpoint accepts product/price and customerId.
-- Returns URL from provider.
+- `GET /api/portal` returns URL.
 ### Acceptance Criteria
-- Returns 200 with URL; idempotency key is honored.
-### Dependencies
-[M1] Stripe adapter for PaymentGateway
-### Labels
-backend, api, m1
+- Portal opens and shows subs/payment methods in test mode.
 
-## 7) **Issue Title:** [M1] Customer Portal endpoint: GET /api/portal
+## 7) **Issue Title:** Webhook endpoint with signature verification
 **Body:**
 ### Summary
-Return Stripe Customer Portal URL for current customer.
+Process Stripe webhooks safely.
 ### Tasks
-- Endpoint returns portal URL.
+- `POST /api/webhooks/stripe` verifies signature.
+- Persist raw payload + event id; ignore duplicates.
+- Async handler for event processing.
 ### Acceptance Criteria
-- Opening URL shows subscriptions/payment methods in test mode.
-### Dependencies
-[M1] Stripe adapter for PaymentGateway
-### Labels
-backend, api, m1
+- Stripe CLI deliveries succeed; duplicates are no-ops.
 
-## 8) **Issue Title:** [M1] Webhook endpoint w/ signature verify
+## 8) **Issue Title:** Invoice sync
 **Body:**
 ### Summary
-Process Stripe webhooks with signature verification and idempotency.
+Mirror provider invoices into local model.
 ### Tasks
-- POST /api/webhooks/stripe; verify signature.
-- Persist raw payload to webhook_events; skip if already processed.
+- On `invoice.*` events, upsert invoices and invoice_items; store PDF URL if provided.
 ### Acceptance Criteria
-- Test delivery works; duplicate events are ignored safely.
-### Dependencies
-[M1] Stripe adapter for PaymentGateway
-### Labels
-backend, security, integration, m1
+- Local totals match provider data.
 
-## 9) **Issue Title:** [M1] Invoice sync from webhooks
+## 9) **Issue Title:** Invoices API (read-only)
 **Body:**
 ### Summary
-Mirror Stripe invoices into local invoices/invoice_items.
+List and fetch invoices for UI and email flows.
 ### Tasks
-- On invoice.* events, upsert local invoice and items.
+- `GET /api/invoices?customerId=...`
+- `GET /api/invoices/{id}`
 ### Acceptance Criteria
-- Totals match provider; invoice can be fetched locally.
-### Dependencies
-[M1] Webhook endpoint w/ signature verify
-### Labels
-backend, m1
+- Returns local invoices with PDF URL when available.
 
-## 10) **Issue Title:** [M1] Invoices API (read-only)
+## 10) **Issue Title:** Email invoices
 **Body:**
 ### Summary
-Endpoints to list and fetch invoices.
+Send finalized invoice emails via Postmark or SendGrid.
 ### Tasks
-- GET /api/invoices?customerId=...
-- GET /api/invoices/{id}
+- Configure provider with env var.
+- Simple HTML template linking to invoice/portal.
 ### Acceptance Criteria
-- Returns local invoices; includes provider PDF URL if present.
-### Dependencies
-[M1] Invoice sync from webhooks
-### Labels
-backend, api, m1
+- Test email sends; failure path logged.
 
-## 11) **Issue Title:** [M1] Email invoices (Postmark/SendGrid)
+## 11) **Issue Title:** Minimal billing UI
 **Body:**
 ### Summary
-Send finalized invoice emails.
-### Tasks
-- Choose provider; env-configure API key.
-- Simple HTML template with invoice link.
-### Acceptance Criteria
-- Email sends in dev/test; failures are logged.
-### Dependencies
-[M1] Invoices API (read-only)
-### Labels
-backend, integration, m1
-
-## 12) **Issue Title:** [M1] Minimal React billing UI
-**Body:**
-### Summary
-Pricing page, checkout redirect, invoices list, subscription status.
+Add pricing, checkout redirect, invoices list, subscription status.
 ### Tasks
 - Buttons call checkout/portal endpoints.
-- Invoices table calls invoices API.
+- Invoices table consumes Invoices API.
 ### Acceptance Criteria
-- Happy-path demo works end-to-end in dev.
-### Dependencies
-[M1] Checkout API, [M1] Customer Portal endpoint, [M1] Invoices API
-### Labels
-frontend, m1
+- End-to-end demo works locally.
 
-## 13) **Issue Title:** [M1] Refunds API
+## 12) **Issue Title:** Refunds API
 **Body:**
 ### Summary
-Issue refunds via provider.
+Create refunds through provider and persist locally.
 ### Tasks
-- POST /api/refunds {paymentId, amount}
-- Persist refund record.
+- `POST /api/refunds` {paymentId, amount}
+- Record refund entity.
 ### Acceptance Criteria
-- Refund appears in provider dashboard and local DB.
-### Dependencies
-[M1] Stripe adapter for PaymentGateway
-### Labels
-backend, api, m1
+- Refund visible in provider dashboard and local DB.
 
-## 14) **Issue Title:** [M1] Dunning skeleton (scheduler)
+## 13) **Issue Title:** Dunning skeleton
 **Body:**
 ### Summary
-Scheduled job that finds open/overdue invoices and logs actions.
+Scheduled job that finds open/overdue invoices and logs actions (no emails yet).
 ### Tasks
-- Add scheduled task (cron); feature flag to enable.
+- Add scheduled task with feature flag.
 ### Acceptance Criteria
-- Job runs; logs candidate invoices (no emails yet).
-### Dependencies
-[M1] Invoice sync from webhooks
-### Labels
-backend, scheduling, m1
+- Job runs and logs candidate invoices.
 
-## 15) **Issue Title:** [M1] Security basics
+## 14) **Issue Title:** Security basics
 **Body:**
 ### Summary
-Minimize PCI scope and add basic protection.
+Minimize PCI scope and protect public endpoints.
 ### Tasks
-- No PAN storage; PII minimization (token/brand/last4).
-- Rate limit public endpoints and webhooks.
+- Hosted checkout/portal only; store token/brand/last4 only.
+- Rate limit public APIs and webhooks; add Retry-After.
 ### Acceptance Criteria
-- Config present; burst requests get 429.
-### Dependencies
-[M1] Checkout API, [M1] Webhook endpoint
-### Labels
-security, m1
+- No raw card/ACH data stored; bursts receive 429.
 
-## 16) **Issue Title:** [M1] Observability for billing
+## 15) **Issue Title:** Observability for billing
 **Body:**
 ### Summary
-Add structured logs and Micrometer counters.
+Structured logs and Micrometer counters.
 ### Tasks
-- Counters: payments_created, payments_failed, webhooks_processed.
+- Counters for payments created/failed, webhooks processed, invoice syncs.
 ### Acceptance Criteria
-- Metrics visible on /actuator or Prometheus scrape.
-### Dependencies
-None
-### Labels
-infra, observability, m1
+- Metrics exposed via actuator/Prometheus.
 
-## 17) **Issue Title:** [M1] E2E tests (Stripe test mode)
+## 16) **Issue Title:** End-to-end tests (Stripe test mode)
 **Body:**
 ### Summary
-End-to-end tests for checkout, subscription, and webhook processing.
+Automate checkout, subscription, and webhook processing tests.
 ### Tasks
-- Use Stripe CLI to send test webhooks locally/CI.
-- Assert DB records created.
+- Use Stripe CLI locally/CI to deliver events.
+- Assert DB state and idempotency behavior.
 ### Acceptance Criteria
-- Tests pass in CI.
-### Dependencies
-[M1] Checkout API, [M1] Webhook endpoint, [M1] Invoice sync
-### Labels
-testing, ci, m1
+- CI job passes with green e2e run.
