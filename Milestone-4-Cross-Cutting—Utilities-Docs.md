@@ -1,66 +1,46 @@
-# Cross-Cutting — Utilities & Docs
+# Cross-Cutting Utilities & Docs
 
-## 1) **Issue Title:** [X] Idempotency middleware for POSTs
+## 1) **Issue Title:** Idempotency middleware
 **Body:**
 ### Summary
-Aspect/filter to honor Idempotency-Key and replay stored responses.
+Honor Idempotency-Key for POST endpoints and replay stored responses.
 ### Tasks
 - Apply to checkout, subscription create, refunds.
 ### Acceptance Criteria
-- Duplicate POST returns same response without side effects.
-### Dependencies
-None
-### Labels
-backend, reliability, x
+- Duplicate requests return the original response without side effects.
 
-## 2) **Issue Title:** [X] Rate limiting for public APIs & webhooks
+## 2) **Issue Title:** Rate limiting
 **Body:**
 ### Summary
-Protect public endpoints and webhook endpoint with 429 on bursts.
+Protect public endpoints and webhook endpoint.
 ### Tasks
-- Configure rate limits; add Retry-After.
+- Configure rate limits and Retry-After.
 ### Acceptance Criteria
-- Limits enforceable in dev; logged.
-### Dependencies
-None
-### Labels
-security, x
+- Limits enforced in dev; logged with correlation ids.
 
-## 3) **Issue Title:** [X] OpenAPI/Swagger for billing endpoints
+## 3) **Issue Title:** OpenAPI/Swagger docs
 **Body:**
 ### Summary
-Generate docs for new REST endpoints.
+Generate API docs for billing endpoints.
 ### Tasks
-- Add springdoc-openapi; expose /swagger in dev.
+- Add springdoc-openapi; expose docs in dev.
 ### Acceptance Criteria
-- Endpoints visible with request/response models.
-### Dependencies
-After M1 endpoints exist
-### Labels
-docs, backend, x
+- All endpoints documented with request/response models.
 
-## 4) **Issue Title:** [X] Secrets & ops docs
+## 4) **Issue Title:** Secrets & ops docs
 **Body:**
 ### Summary
-Document env vars and rotation steps.
+Document environment variables and rotation steps.
 ### Tasks
-- README section; add .env.example (no secrets).
+- Add README section and `.env.example` (no secrets).
 ### Acceptance Criteria
-- New dev can boot app with sample env.
-### Dependencies
-None
-### Labels
-docs, security, x
+- New dev can boot the app following the doc.
 
-## 5) **Issue Title:** [X] Demo data seeder
+## 5) **Issue Title:** Demo data seeder
 **Body:**
 ### Summary
-Seed products, prices, and a sample customer under `demo` profile.
+Seed products, prices, and a sample customer under a demo profile.
 ### Tasks
-- Idempotent seeder runs on startup for demo profile.
+- Idempotent seeder runs on startup for `demo` profile.
 ### Acceptance Criteria
 - Demo flow works immediately after boot.
-### Dependencies
-[M1] JPA entities & repositories
-### Labels
-tooling, x
