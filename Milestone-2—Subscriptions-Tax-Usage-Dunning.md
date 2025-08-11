@@ -1,93 +1,68 @@
-# Milestone 2 — Subscriptions, Tax, Usage, Dunning
+# Subscriptions, Tax, Usage, Dunning
 
-## 1) **Issue Title:** [M2] Subscription management API
+## 1) **Issue Title:** Subscription management API
 **Body:**
 ### Summary
-Create/cancel/pause/resume subscriptions; support proration.
+Create, cancel, pause, and resume subscriptions; handle proration.
 ### Tasks
-- POST /api/subscriptions (create)
-- POST /api/subscriptions/{id}/{cancel|pause|resume}
+- `POST /api/subscriptions` (create)
+- `POST /api/subscriptions/{id}/cancel`
+- `POST /api/subscriptions/{id}/pause`
+- `POST /api/subscriptions/{id}/resume`
 ### Acceptance Criteria
-- Actions reflected both locally and at provider.
-### Dependencies
-[M1] Stripe adapter for PaymentGateway
-### Labels
-backend, api, m2
+- Actions reflected locally and at provider.
 
-## 2) **Issue Title:** [M2] Coupons & trials
+## 2) **Issue Title:** Coupons and trials
 **Body:**
 ### Summary
-Apply coupons and trials in checkout/subscription flows.
+Apply coupons and trials in checkout and subscriptions.
 ### Tasks
-- Accept coupon/trial config; show on invoices.
+- Accept coupon/trial inputs; reflect on invoices.
 ### Acceptance Criteria
 - Discounted totals match provider.
-### Dependencies
-[M2] Subscription management API, [M1] Checkout API
-### Labels
-backend, m2
 
-## 3) **Issue Title:** [M2] Tax integration (Stripe Tax)
+## 3) **Issue Title:** Tax integration
 **Body:**
 ### Summary
-Enable automatic tax calculation.
+Enable automatic tax calculation and persistence.
 ### Tasks
-- Turn on Stripe Tax; persist tax amounts.
+- Enable provider tax; persist tax amounts and rates on invoices/items.
 ### Acceptance Criteria
-- Tax lines appear on invoices; totals match provider.
-### Dependencies
-[M1] Checkout API, [M1] Invoice sync
-### Labels
-backend, integration, m2
+- Tax lines appear and totals match provider.
 
-## 4) **Issue Title:** [M2] Usage ingest API
+## 4) **Issue Title:** Usage ingest API
 **Body:**
 ### Summary
 Record usage events for metered pricing.
 ### Tasks
-- POST /api/usage {subscriptionId, metric, quantity, timestamp}
+- `POST /api/usage` {subscriptionId, metric, quantity, timestamp}
+- Validate and persist records.
 ### Acceptance Criteria
-- Valid records persisted to usage_records.
-### Dependencies
-[M1] DB: catalog & billing tables
-### Labels
-backend, api, m2
+- Valid records stored and queryable.
 
-## 5) **Issue Title:** [M2] Nightly usage rating job
+## 5) **Issue Title:** Nightly usage rating
 **Body:**
 ### Summary
-Rate usage into invoice items based on active price.
+Convert usage into invoice items nightly.
 ### Tasks
-- Scheduled job creates pending invoice items; idempotent.
+- Scheduled job rates usage with current prices; idempotent.
 ### Acceptance Criteria
-- Re-runs safely; produces expected totals.
-### Dependencies
-[M2] Usage ingest API
-### Labels
-backend, scheduling, m2
+- Re-runs safely and produces expected totals.
 
-## 6) **Issue Title:** [M2] Dunning v1 (retries + emails)
+## 6) **Issue Title:** Dunning v1 (retries + emails)
 **Body:**
 ### Summary
-Implement retry schedule and email notifications with portal link.
+Retry schedule and email notifications with portal link.
 ### Tasks
-- Store next-attempt timestamps; send emails via provider.
+- Store next-attempt timestamps; send emails; show status in UI if available.
 ### Acceptance Criteria
-- Retry timeline visible; emails sent in dev.
-### Dependencies
-[M1] Dunning skeleton, [M1] Email invoices
-### Labels
-backend, scheduling, m2
+- Retry timeline visible; emails deliver in dev.
 
-## 7) **Issue Title:** [M2] React polish: subs & invoices
+## 7) **Issue Title:** UI polish for subscriptions & invoices
 **Body:**
 ### Summary
-Manage plan, show tax totals, add invoice aging badges.
+Manage plan changes, display tax, and invoice aging badges.
 ### Tasks
-- UI for pause/cancel/resume; display tax and aging.
+- Controls for pause/cancel/resume; render tax totals and aging.
 ### Acceptance Criteria
-- Matches API behavior; handles errors.
-### Dependencies
-[M2] Subscription management API, [M2] Tax integration
-### Labels
-frontend, m2
+- Matches API behavior and handles errors gracefully.
