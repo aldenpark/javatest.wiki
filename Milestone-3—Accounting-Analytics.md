@@ -1,40 +1,28 @@
-# Milestone 3 — Accounting & Analytics
+# Accounting & Analytics
 
-## 1) **Issue Title:** [M3] QuickBooks Online connector (one-way)
+## 1) **Issue Title:** QuickBooks Online connector
 **Body:**
 ### Summary
 Push customers, invoices, and payments to QBO.
 ### Tasks
-- OAuth flow; push on change; retry on failure.
+- OAuth; push on change; retry with error queue.
 ### Acceptance Criteria
-- Records appear in QBO; basic error queue in app.
-### Dependencies
-[M1] Invoices API
-### Labels
-integration, backend, m3
+- Records appear in QBO; failures retried or queued.
 
-## 2) **Issue Title:** [M3] Revenue analytics API
+## 2) **Issue Title:** Revenue analytics API
 **Body:**
 ### Summary
-Provide MRR/ARR, churn, and invoice aging series.
+Expose MRR/ARR, churn, and invoice aging series.
 ### Tasks
 - Materialized views or cached queries; JSON endpoints.
 ### Acceptance Criteria
-- Returns series suitable for charts.
-### Dependencies
-[M1] Invoice sync, [M2] Dunning v1
-### Labels
-backend, analytics, m3
+- Returns series suitable for charts with basic tests.
 
-## 3) **Issue Title:** [M3] React revenue dashboard
+## 3) **Issue Title:** Revenue dashboard UI
 **Body:**
 ### Summary
-Charts for MRR/ARR, churn, aging; CSV export.
+Charts for MRR/ARR, churn, and aging with CSV export.
 ### Tasks
-- Build dashboard page; add export.
+- Build dashboard; add export.
 ### Acceptance Criteria
-- Renders datasets from analytics API.
-### Dependencies
-[M3] Revenue analytics API
-### Labels
-frontend, analytics, m3
+- Renders datasets from analytics API; export works.
